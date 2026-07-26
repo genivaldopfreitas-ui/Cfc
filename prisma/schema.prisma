@@ -3,11 +3,13 @@ generator client {
 }
 
 datasource db {
-  provider = "sqlite"
-  url      = env("DATABASE_URL")
+  provider  = "postgresql"
+  url       = env("POSTGRES_PRISMA_URL")
+  directUrl = env("POSTGRES_URL_NON_POOLING")
 }
 
-// SQLite não suporta enums nativos no Prisma; os valores permitidos
+// Os campos abaixo são String (não enum nativo) para manter o schema
+// simples e a validação centralizada no Zod; os valores permitidos
 // para cada campo abaixo são validados via Zod em src/lib/validation.ts
 // Role: ADMIN | SECRETARIA | INSTRUTOR
 // CategoriaCnh: A | B | AB | C | D | E

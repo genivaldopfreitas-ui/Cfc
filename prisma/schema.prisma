@@ -1,0 +1,149 @@
+generator client {
+  provider = "prisma-client-js"
+}
+
+datasource db {
+  provider  = "postgresql"
+  url       = env("POSTGRES_PRISMA_URL")
+  directUrl = env("POSTGRES_URL_NON_POOLING")
+}
+
+// Os campos abaixo são String (não enum nativo) para manter o schema
+// simples e a validação centralizada no Zod; os valores permitidos
+// para cada campo abaixo são validados via Zod em src/lib/validation.ts
+// Role: ADMIN | SECRETARIA | INSTRUTOR
+// CategoriaCnh: A | B | AB | C | D | E
+// AlunoStatus: ATIVO | CONCLUIDO | CANCELADO | TRANCADO
+// InstrutorStatus: ATIVO | INATIVO
+// VeiculoStatus: ATIVO | MANUTENCAO | INATIVO
+// TipoAula: TEORICA | PRATICA
+// StatusAula: AGENDADA | CONCLUIDA | CANCELADA | FALTA
+// StatusPagamento: PENDENTE | PAGO | ATRASADO | CANCELADO
+// FormaPagamento: DINHEIRO | PIX | CARTAO_CREDITO | CARTAO_DEBITO | BOLETO | TRANSFERENCIA
+// TipoExame: TEORICO | PRATICO
+// ResultadoExame: AGENDADO | APROVADO | REPROVADO
+
+model User {
+  id        String   @id @default(cuid())
+  name      String
+  email     String   @unique
+  password  String
+  role      String   @default("SECRETARIA")
+  createdAt DateTime @default(now())
+  updatedAt DateTime @updatedAt
+}
+
+model Aluno {
+  id             String   @id @default(cuid())
+  nome           String
+  cpf            String   @unique
+  rg             String?
+  dataNascimento DateTime
+  telefone       String
+  email          String?
+  endereco       String?
+  categoria      String
+  status         String   @default("ATIVO")
+  dataMatricula  DateTime @default(now())
+  observacoes    String?
+  createdAt      DateTime @default(now())
+  updatedAt      DateTime @updatedAt
+
+  aulas      Aula[]
+  pagamentos Pagamento[]
+  exames     Exame[]
+
+  @@index([nome])
+}
+
+model Instrutor {
+  id         String   @id @default(cuid())
+  nome       String
+  cpf        String   @unique
+  telefone   String
+  email      String?
+  cnh        String
+  categorias String
+  status     String   @default("ATIVO")
+  createdAt  DateTime @default(now())
+  updatedAt  DateTime @updatedAt
+
+  aulas Aula[]
+
+  @@index([nome])
+}
+
+model Veiculo {
+  id            String   @id @default(cuid())
+  placa         String   @unique
+  modelo        String
+  marca         String
+  ano           Int
+  categoria     String
+  status        String   @default("ATIVO")
+  quilometragem Int      @default(0)
+  createdAt     DateTime @default(now())
+  updatedAt     DateTime @updatedAt
+
+  aulas Aula[]
+
+  @@index([placa])
+}
+
+model Aula {
+  id          String   @id @default(cuid())
+  alunoId     String
+  instrutorId String
+  veiculoId   String?
+  tipo        String
+  data        DateTime
+  horaInicio  String
+  horaFim     String
+  status      String   @default("AGENDADA")
+  observacoes String?
+  createdAt   DateTime @default(now())
+  updatedAt   DateTime @updatedAt
+
+  aluno     Aluno     @relation(fields: [alunoId], references: [id], onDelete: Cascade)
+  instrutor Instrutor @relation(fields: [instrutorId], references: [id], onDelete: Cascade)
+  veiculo   Veiculo?  @relation(fields: [veiculoId], references: [id], onDelete: SetNull)
+
+  @@index([data])
+  @@index([alunoId])
+  @@index([instrutorId])
+}
+
+model Pagamento {
+  id             String    @id @default(cuid())
+  alunoId        String
+  descricao      String
+  valor          Float
+  dataVencimento DateTime
+  dataPagamento  DateTime?
+  status         String    @default("PENDENTE")
+  formaPagamento String?
+  observacoes    String?
+  createdAt      DateTime  @default(now())
+  updatedAt      DateTime  @updatedAt
+
+  aluno Aluno @relation(fields: [alunoId], references: [id], onDelete: Cascade)
+
+  @@index([alunoId])
+  @@index([dataVencimento])
+}
+
+model Exame {
+  id          String   @id @default(cuid())
+  alunoId     String
+  tipo        String
+  data        DateTime
+  tentativa   Int      @default(1)
+  resultado   String   @default("AGENDADO")
+  observacoes String?
+  createdAt   DateTime @default(now())
+  updatedAt   DateTime @updatedAt
+
+  aluno Aluno @relation(fields: [alunoId], references: [id], onDelete: Cascade)
+
+  @@index([alunoId])
+}
